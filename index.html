@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vanishing Tic-Tac-Toe</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        .mode-selection {
+            text-align: center;
+            padding: 30px;
+        }
+
+        .mode-selection h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .mode-selection h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .mode-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        .mode-btn {
+            padding: 20px 40px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border: 3px solid #667eea;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+            color: #667eea;
+        }
+
+        .mode-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .mode-btn.selected {
+            background: #667eea;
+            color: white;
+            border-color: #5568d3;
+        }
+
+        .start-game-btn {
+            padding: 15px 50px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #28a745;
+            color: white;
+        }
+
+        .start-game-btn:hover:not(:disabled) {
+            background: #218838;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+
+        .start-game-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .mode-description {
+            font-size: 0.9em;
+            color: #666;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .game-container {
+            display: none;
+        }
+
+        .game-container.active {
+            display: block;
+        }
+
+        .game-info {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .current-player {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .turn-count {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0;
+            margin: 0 auto 30px;
+            max-width: 350px;
+            position: relative;
+            background: 
+                linear-gradient(to right, #333 2px, transparent 2px),
+                linear-gradient(to right, #333 2px, transparent 2px),
+                linear-gradient(to bottom, #333 2px, transparent 2px),
+                linear-gradient(to bottom, #333 2px, transparent 2px);
+            background-size: 
+                33.333% 100%,
+                33.333% 100%,
+                100% 33.333%,
+                100% 33.333%;
+            background-position: 
+                50% 0,
+                100% 0,
+                0% 50%,
+                0 100%;
+            background-repeat: no-repeat;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            background: transparent;
+            border: none;
+            font-size: 4em;
+            font-weight: 300;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .cell:hover:not(.filled) {
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .cell.filled {
+            cursor: not-allowed;
+        }
+
+        .cell.x {
+            color: #333;
+        }
+
+        .cell.o {
+            color: #333;
+        }
+
+        .cell.oldest {
+            background: rgba(231, 76, 60, 0.15);
+            border: 2px dashed transparent;
+        }
+
+        .cell.fading {
+            animation: fadeOut 0.5s ease;
+        }
+
+        @keyframes fadeOut {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.5;
+                transform: scale(0.8);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(0.5);
+            }
+        }
+
+        .cell.appearing {
+            animation: appear 0.3s ease;
+        }
+
+        @keyframes appear {
+            0% {
+                opacity: 0;
+                transform: scale(0.5);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .cell.winning {
+            animation: pulsate 1s ease-in-out infinite;
+            color: #e74c3c !important;
+            font-weight: bold;
+        }
+
+        @keyframes pulsate {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.2);
+                opacity: 0.7;
+            }
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .reset-btn {
+            background: #667eea;
+            color: white;
+        }
+
+        .reset-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .winner-message {
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: none;
+        }
+
+        .winner-message.show {
+            display: block;
+            animation: celebrate 0.5s ease;
+        }
+
+        @keyframes celebrate {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .rules {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            font-size: 0.9em;
+            color: #555;
+        }
+
+        .rules h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .rules ul {
+            list-style-position: inside;
+            line-height: 1.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Vanishing Tic-Tac-Toe</h1>
+        <p class="subtitle">where the oldest piece vanishes after Turn 6!</p>
+
+        <div class="mode-selection" id="modeSelection">
+            <h2>Select Game Settings</h2>
+            
+            <div style="margin-bottom: 30px;">
+                <h3>Player Mode</h3>
+                <div class="mode-buttons">
+                    <button class="mode-btn" id="pvpBtn" onclick="selectPlayerMode('pvp')">PvP</button>
+                    <button class="mode-btn" id="cpuBtn" onclick="selectPlayerMode('cpu')">vs CPU</button>
+                </div>
+            </div>
+            
+            <div style="margin-bottom: 30px;">
+                <h3>Difficulty</h3>
+                <div class="mode-buttons">
+                    <button class="mode-btn" id="easyBtn" onclick="selectDifficulty('easy')">Easy</button>
+                    <button class="mode-btn" id="hardBtn" onclick="selectDifficulty('hard')">Hard</button>
+                </div>
+            </div>
+            
+            <button class="start-game-btn" id="startBtn" onclick="confirmStart()" disabled>Start Game</button>
+            
+            <p class="mode-description" style="margin-top: 20px;">
+                <strong>PvP:</strong> Two human players<br>
+                <strong>vs CPU:</strong> Play against the computer<br><br>
+                <strong>Easy:</strong> Oldest pieces are highlighted<br>
+                <strong>Hard:</strong> No hints - remember which pieces will vanish!
+            </p>
+        </div>
+
+        <div class="game-container" id="gameContainer">
+            <div class="winner-message" id="winnerMessage"></div>
+
+            <div class="game-info">
+                <div class="current-player" id="currentPlayer">Current Player: ✕</div>
+                <div class="turn-count" id="turnCount">Turn: 1</div>
+            </div>
+
+            <div class="board" id="board"></div>
+
+            <div class="controls">
+                <button class="reset-btn" onclick="resetGame()">New Game</button>
+            </div>
+
+            <div class="rules">
+                <h3>📋 Rules</h3>
+                <ul>
+                	<li>Players alternate placing ✕ and ○ on the board</li>
+	                <li>Starting from Turn 6, the oldest mark vanishes</li>
+	                <li>First to get 3 in a row wins!</li>
+	                <li>Game continues until someone wins (no draws!)</li>
+        	        <li>Easy mode: See the oldest pieces</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+	let lastPlayerMode = null;
+	let lastDifficulty = null;
+        let board = Array(9).fill(null);
+        let currentPlayer = 'X';
+        let turnNumber = 1;
+        let moveHistory = [];
+        let gameActive = true;
+        let gameMode = 'hard';
+        let playerMode = null; // 'pvp' or 'cpu'
+        let selectedDifficulty = null; // 'easy' or 'hard'
+        let isPlayerX = true; // For CPU mode - determines if human is X or O
+
+        const symbols = {
+            'X': '✕',
+            'O': '○'
+        };
+
+        const winPatterns = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+            [0, 4, 8], [2, 4, 6]             // diagonals
+        ];
+
+        function selectPlayerMode(mode) {
+            playerMode = mode;
+            document.querySelectorAll('#pvpBtn, #cpuBtn').forEach(btn => btn.classList.remove('selected'));
+            document.getElementById(mode === 'pvp' ? 'pvpBtn' : 'cpuBtn').classList.add('selected');
+            checkCanStart();
+        }
+
+        function selectDifficulty(difficulty) {
+            selectedDifficulty = difficulty;
+            document.querySelectorAll('#easyBtn, #hardBtn').forEach(btn => btn.classList.remove('selected'));
+            document.getElementById(difficulty === 'easy' ? 'easyBtn' : 'hardBtn').classList.add('selected');
+            checkCanStart();
+        }
+
+        function checkCanStart() {
+            const startBtn = document.getElementById('startBtn');
+            startBtn.disabled = !(playerMode && selectedDifficulty);
+        }
+
+        function confirmStart() {
+		// Save the current selections
+		lastPlayerMode = playerMode;
+		lastDifficulty = selectedDifficulty;
+
+            gameMode = selectedDifficulty;
+            
+            if (playerMode === 'cpu') {
+                // Randomly decide who goes first
+                isPlayerX = Math.random() < 0.5;
+                currentPlayer = 'X';
+            }
+            
+            document.getElementById('modeSelection').style.display = 'none';
+            document.getElementById('gameContainer').classList.add('active');
+            initBoard();
+            updateDisplay();
+            
+            // If CPU goes first
+            if (playerMode === 'cpu' && !isPlayerX) {
+                setTimeout(makeCPUMove, 500);
+            }
+        }
+
+        function startGame(mode) {
+            // This function is no longer used but kept for compatibility
+            gameMode = mode;
+            document.getElementById('modeSelection').style.display = 'none';
+            document.getElementById('gameContainer').classList.add('active');
+            initBoard();
+            updateDisplay();
+        }
+
+        function initBoard() {
+            const boardElement = document.getElementById('board');
+            boardElement.innerHTML = '';
+            
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.index = i;
+                cell.onclick = () => makeMove(i);
+                boardElement.appendChild(cell);
+            }
+        }
+
+        function makeMove(index) {
+            if (!gameActive || board[index] !== null) return;
+            
+            // In CPU mode, prevent moves during CPU's turn
+            if (playerMode === 'cpu') {
+                const isCPUTurn = (currentPlayer === 'X' && !isPlayerX) || (currentPlayer === 'O' && isPlayerX);
+                if (isCPUTurn) return;
+            }
+
+            placeMove(index, currentPlayer);
+        }
+
+        function placeMove(index, player) {
+            // Place the mark
+            board[index] = player;
+            moveHistory.push({ index, player: player });
+
+            const cell = document.querySelector(`[data-index="${index}"]`);
+            cell.textContent = symbols[player];
+            cell.classList.add('filled', player.toLowerCase(), 'appearing');
+            
+            // Check for winner
+            if (checkWinner()) {
+                const winnerName = playerMode === 'cpu' && player === (isPlayerX ? 'X' : 'O') ? 'You' : `Player ${symbols[player]}`;
+                if (playerMode === 'cpu') {
+			endGame(`You ${winnerName === 'You' ? 'won! 🎉' : 'lost! 😢'}`);
+	            }
+		else {
+			endGame(`${winnerName} wins! 🎉`);
+		}
+		return;
+            }
+
+            // Remove oldest mark after Turn 6
+            if (moveHistory.length > 6) {
+                const oldestMove = moveHistory.shift();
+                const oldCell = document.querySelector(`[data-index="${oldestMove.index}"]`);
+                
+                oldCell.classList.add('fading');
+                setTimeout(() => {
+                    board[oldestMove.index] = null;
+                    oldCell.textContent = '';
+                    oldCell.classList.remove('filled', 'x', 'o', 'fading', 'oldest');
+                    highlightOldestPieces();
+                }, 500);
+            }
+
+            // Switch player
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            turnNumber++;
+            updateDisplay();
+            highlightOldestPieces();
+            
+            // Trigger CPU move if in CPU mode
+            if (playerMode === 'cpu' && gameActive) {
+                setTimeout(makeCPUMove, 500);
+            }
+        }
+
+        function makeCPUMove() {
+            const isCPUTurn = (currentPlayer === 'X' && !isPlayerX) || (currentPlayer === 'O' && isPlayerX);
+            if (!isCPUTurn || !gameActive) return;
+            
+            const cpuPlayer = isPlayerX ? 'O' : 'X';
+            const humanPlayer = isPlayerX ? 'X' : 'O';
+            
+            // Get best move using minimax with vanishing logic
+            const bestMove = getBestMove(cpuPlayer, humanPlayer);
+            
+            if (bestMove !== -1) {
+                placeMove(bestMove, currentPlayer);
+            }
+        }
+
+        function getBestMove(cpuPlayer, humanPlayer) {
+            let bestScore = -Infinity;
+            let bestMove = -1;
+            
+            // Predict which pieces will vanish
+            const futureVanishIndex = moveHistory.length >= 6 ? moveHistory[moveHistory.length - 6].index : -1;
+            
+            // Try each available move
+            for (let i = 0; i < 9; i++) {
+                if (board[i] === null) {
+                    // Simulate move
+                    board[i] = cpuPlayer;
+                    
+                    // Check if this creates a win
+                    if (checkWinForPlayer(cpuPlayer)) {
+                        board[i] = null;
+                        return i; // Immediate win
+                    }
+                    
+                    // Check if this blocks opponent's win
+                    board[i] = humanPlayer;
+                    const blocksWin = checkWinForPlayer(humanPlayer);
+                    board[i] = null;
+                    
+                    if (blocksWin) {
+                        return i; // Block immediate loss
+                    }
+                    
+                    // Evaluate position
+                    board[i] = cpuPlayer;
+                    let score = evaluatePosition(cpuPlayer, humanPlayer, i, futureVanishIndex);
+                    board[i] = null;
+                    
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestMove = i;
+                    }
+                }
+            }
+            
+            return bestMove;
+        }
+
+        function checkWinForPlayer(player) {
+            for (const pattern of winPatterns) {
+                const [a, b, c] = pattern;
+                if (board[a] === player && board[b] === player && board[c] === player) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function evaluatePosition(cpuPlayer, humanPlayer, moveIndex, futureVanishIndex) {
+            let score = 0;
+            
+            // Prefer center
+            if (moveIndex === 4) score += 3;
+            
+            // Prefer corners
+            if ([0, 2, 6, 8].includes(moveIndex)) score += 2;
+            
+            // Avoid positions that will vanish soon
+            if (moveIndex === futureVanishIndex) score -= 10;
+            
+            // Count potential winning lines
+            for (const pattern of winPatterns) {
+                if (pattern.includes(moveIndex)) {
+                    const values = pattern.map(i => board[i]);
+                    const cpuCount = values.filter(v => v === cpuPlayer).length;
+                    const humanCount = values.filter(v => v === humanPlayer).length;
+                    const emptyCount = values.filter(v => v === null).length;
+                    
+                    // Prioritize lines where CPU can win
+                    if (cpuCount === 2 && emptyCount === 1) score += 5;
+                    if (cpuCount === 1 && emptyCount === 2) score += 2;
+                    
+                    // Block opponent's potential wins
+                    if (humanCount === 2 && emptyCount === 1) score += 4;
+                    if (humanCount === 1 && emptyCount === 2) score += 1;
+                }
+            }
+            
+            return score;
+        }
+
+        function checkWinner() {
+            for (const pattern of winPatterns) {
+                const [a, b, c] = pattern;
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    highlightWinningCells(pattern);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function highlightWinningCells(pattern) {
+            pattern.forEach(index => {
+                const cell = document.querySelector(`[data-index="${index}"]`);
+                cell.classList.add('winning');
+            });
+        }
+
+        function highlightOldestPieces() {
+            // Remove all oldest highlights first
+            document.querySelectorAll('.cell').forEach(cell => {
+                cell.classList.remove('oldest');
+            });
+
+            if (gameMode === 'easy' && moveHistory.length > 0) {
+                // Highlight oldest X
+                const oldestX = moveHistory.find(move => move.player === 'X');
+                if (oldestX) {
+                    document.querySelector(`[data-index="${oldestX.index}"]`).classList.add('oldest');
+                }
+
+                // Highlight oldest O
+                const oldestO = moveHistory.find(move => move.player === 'O');
+                if (oldestO) {
+                    document.querySelector(`[data-index="${oldestO.index}"]`).classList.add('oldest');
+                }
+            }
+        }
+
+        function updateDisplay() {
+		youText = ''
+	if (playerMode === 'cpu'){
+		if (currentPlayer === 'X' && isPlayerX){
+			youText = '(YOU)'
+		} else if (currentPlayer === 'O' && !isPlayerX){
+			youText = '(YOU)'
+		} else {
+		}
+	}
+            
+	document.getElementById('currentPlayer').textContent = `Current Player: ${symbols[currentPlayer]} ${youText}`;
+            document.getElementById('turnCount').textContent = `Turn: ${turnNumber}`;
+        }
+
+	function endGame(message) {
+            gameActive = false;
+            
+            // Remove oldest piece highlights when game ends
+            document.querySelectorAll('.cell').forEach(cell => {
+                cell.classList.remove('oldest');
+            });
+            
+            const winnerMsg = document.getElementById('winnerMessage');
+            winnerMsg.textContent = message;
+            winnerMsg.classList.add('show');
+        }
+
+
+        function resetGame() {
+    board = Array(9).fill(null);
+    currentPlayer = 'X';
+    turnNumber = 1;
+    moveHistory = [];
+    gameActive = true;
+
+    document.getElementById('winnerMessage').classList.remove('show');
+    document.getElementById('gameContainer').classList.remove('active');
+    document.getElementById('modeSelection').style.display = 'block';
+    
+    // Remove all selections first
+    document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('selected'));
+    
+    // Restore previous selections if they exist
+    if (lastPlayerMode) {
+        selectPlayerMode(lastPlayerMode);
+    }
+    if (lastDifficulty) {
+        selectDifficulty(lastDifficulty);
+    }
+    
+    const cells = document.querySelectorAll('.cell');
+    cells.forEach(cell => {
+        cell.textContent = '';
+        cell.classList.remove('filled', 'x', 'o', 'fading', 'appearing', 'winning', 'oldest');
+    });
+
+    updateDisplay();
+}
+    </script>
+</body>
+</html>
